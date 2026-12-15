@@ -45,7 +45,7 @@
       <Extensions>
         <!-- File Explorer right-click "Browse history" (Windows 11 top-level menu; the normal menu on Windows 10) on folders, files and
              the empty space inside a folder. The CLSID must equal ShellVerbServer.Clsid in the App project. Explorer starts
-             TimeMachine.exe -ShellVerb as the COM server, which launches the browser window with --browse <folder> [--select <file>]. -->
+             TimeMachine.exe -ShellVerb as the COM server, which opens the timeline window at the folder that was right-clicked. -->
         <desktop4:Extension Category="windows.fileExplorerContextMenus">
           <desktop4:FileExplorerContextMenus>
             <desktop5:ItemType Type="Directory">

@@ -14,3 +14,6 @@ jobs:
           dotnet-quality: 'ga'
       - run: dotnet build TimeMachine.sln -c Release
       - run: dotnet test TimeMachine.sln -c Release --no-build
+      - name: Store manifest is valid XML
+        shell: pwsh
+        run: '[xml](Get-Content store-submit/AppxManifest.xml -Raw) | Out-Null'
