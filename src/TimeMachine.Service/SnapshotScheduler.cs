@@ -68,7 +68,11 @@ public sealed class SnapshotScheduler(ISnapshotSource vss, ILogger<SnapshotSched
                 if (on) vols.Add(v);
                 _config = _config with { ProtectedVolumes = vols };
                 _config.Save(ConfigPath);
-                if (on) TryTake(v);
+                if (on && TryTake(v))
+                {
+                    try { vss.EnsureStorage(v, StoragePercent); } // sets the cap now that the storage area exists
+                    catch (Exception e) { log.LogWarning(e, "Setting the storage cap on {Volume} failed", v); }
+                }
                 return new Response(true, Status: Status());
             }
             catch (Exception e)

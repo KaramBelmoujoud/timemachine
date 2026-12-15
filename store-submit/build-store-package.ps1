@@ -2,7 +2,12 @@
 # The Store signs it itself. Nothing here signs anything, installs anything, or touches any certificate store.
 # Needs the .NET SDK and the Windows SDK (makeappx.exe, makepri.exe).
 #   pwsh store-submit\build-store-package.ps1 [-SdkBin "C:\Program Files (x86)\Windows Kits\10\bin\10.0.26100.0\x64"]
-param([string]$SdkBin = 'C:\Program Files (x86)\Windows Kits\10\bin\10.0.26100.0\x64')
+#   -Publisher / -OutDir are for the local test install (store-test\install-test.ps1); leave them out for the Store build.
+param(
+    [string]$SdkBin = 'C:\Program Files (x86)\Windows Kits\10\bin\10.0.26100.0\x64',
+    [string]$Publisher = 'CN=B9FF9EB5-D364-4704-B87C-B82CB3540B0E',
+    [string]$OutDir = ''
+)
 $ErrorActionPreference = 'Stop'
 $here = $PSScriptRoot
 $repo = Split-Path $here -Parent
@@ -19,11 +24,13 @@ if ($LASTEXITCODE) { throw 'publish (service) failed' }
 Remove-Item (Join-Path $staging '*.pdb') -ErrorAction SilentlyContinue
 
 # 2) Package layout: the two exes, the manifest and the logos.
-$layout = Join-Path $here 'layout'; $out = Join-Path $here 'out'
+$layout = Join-Path $here 'layout'; $out = if ($OutDir) { $OutDir } else { Join-Path $here 'out' }
 Remove-Item $layout, $out -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory $layout, $out | Out-Null
 Copy-Item (Join-Path $staging 'TimeMachine.exe'), (Join-Path $staging 'TimeMachine.Service.exe') $layout
 Copy-Item (Join-Path $here 'AppxManifest.xml') $layout
+$manifestPath = Join-Path $layout 'AppxManifest.xml'
+(Get-Content $manifestPath -Raw) -replace 'Publisher="CN=[^"]*"', ('Publisher="' + $Publisher + '"') | Set-Content $manifestPath -Encoding utf8
 Copy-Item (Join-Path $here 'Assets') (Join-Path $layout 'Assets') -Recurse
 
 # 3) resources.pri, so Windows picks the right scale/target-size logo.
@@ -49,7 +56,7 @@ $check = Join-Path $env:TEMP ('tm-store-check-' + [guid]::NewGuid().ToString('N'
 if ($LASTEXITCODE) { throw 'makeappx unpack failed' }
 [xml]$u = Get-Content (Join-Path $check 'AppxManifest.xml')
 $problems = @()
-if ($u.Package.Identity.Publisher -ne 'CN=B9FF9EB5-D364-4704-B87C-B82CB3540B0E') { $problems += 'Publisher' }
+if ($u.Package.Identity.Publisher -ne $Publisher) { $problems += 'Publisher' }
 if ($u.Package.Properties.PublisherDisplayName -ne 'StyrO') { $problems += 'PublisherDisplayName' }
 if ($u.Package.Identity.Version -notmatch '^\d+\.\d+\.\d+\.0$') { $problems += 'Version must end in .0' }
 foreach ($f in 'TimeMachine.exe', 'TimeMachine.Service.exe', 'resources.pri') { if (-not (Test-Path (Join-Path $check $f))) { $problems += "missing $f" } }

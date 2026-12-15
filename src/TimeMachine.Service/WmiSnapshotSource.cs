@@ -50,32 +50,57 @@ public sealed class WmiSnapshotSource(ILogger<WmiSnapshotSource> log) : ISnapsho
         log.LogInformation("Snapshot {Id} deleted", shadowId);
     }
 
+    /// <summary>
+    /// Windows 11 and 10 have no API for creating shadow storage directly (Win32_ShadowStorage.Create is Server-only).
+    /// Turning on System Protection for the drive creates it, the same as the System Properties dialog does;
+    /// "vssadmin resize shadowstorage" (supported on client Windows) then sets the cap.
+    /// </summary>
     public void EnsureStorage(string volume, int maxPercent)
+    {
+        if (!HasStorage(volume))
+        {
+            using var sr = new ManagementClass(new ManagementScope(@"\\.\root\default"), new ManagementPath("SystemRestore"), null);
+            using var args = sr.GetMethodParameters("Enable");
+            args["Drive"] = volume;
+            using var result = sr.InvokeMethod("Enable", args, null);
+            var code = Convert.ToUInt32(result["ReturnValue"]);
+            if (code != 0) throw new InvalidOperationException($"Could not turn on System Protection for {volume} (error 0x{code:X}). It must be an internal NTFS drive, and System Protection may need to be on for C: first.");
+            log.LogInformation("System Protection turned on for {Volume}", volume);
+        }
+        var drive = volume.TrimEnd('\\');
+        var (exit, output) = Run("vssadmin.exe", $"resize shadowstorage /For={drive} /On={drive} /MaxSize={maxPercent}%");
+        if (exit != 0) log.LogWarning("vssadmin resize for {Volume} exited {Code}: {Output}", volume, exit, output.Trim());
+        // On client Windows the storage area may only appear with the first snapshot; the scheduler calls this again after taking it.
+        if (!HasStorage(volume)) log.LogInformation("No shadow storage on {Volume} yet; it is created with the first snapshot", volume);
+    }
+
+    private static bool HasStorage(string volume)
     {
         var guidPath = VolumeLetters().FirstOrDefault(kv => string.Equals(kv.Value, volume, StringComparison.OrdinalIgnoreCase)).Key
             ?? throw new InvalidOperationException($"{volume} is not a local volume.");
-        using var searcher = new ManagementObjectSearcher(Scope, new ObjectQuery("SELECT * FROM Win32_ShadowStorage"));
+        using var searcher = new ManagementObjectSearcher(Scope, new ObjectQuery("SELECT Volume FROM Win32_ShadowStorage"));
         foreach (ManagementObject mo in searcher.Get())
         {
             using (mo)
             {
-                using var vol = new ManagementObject((string)mo["Volume"]);
-                if (!string.Equals(vol["DeviceID"] as string, guidPath, StringComparison.OrdinalIgnoreCase)) continue;
-                // Storage exists: just make sure it is big enough.
-                var capacity = Convert.ToUInt64(vol["Capacity"]);
-                var want = capacity / 100 * (ulong)maxPercent;
-                if (Convert.ToUInt64(mo["MaxSpace"]) < want) { mo["MaxSpace"] = want; mo.Put(); }
-                return;
+                // Volume is a reference such as Win32_Volume.DeviceID="\\\\?\\Volume{guid}\\"
+                var reference = (mo["Volume"] as string ?? "").Replace(@"\\", @"\");
+                if (reference.Contains(guidPath, StringComparison.OrdinalIgnoreCase)) return true;
             }
         }
-        using var cls = new ManagementClass(Scope, new ManagementPath("Win32_ShadowStorage"), null);
-        using var args = cls.GetMethodParameters("Create");
-        args["Volume"] = volume;
-        args["DiffVolume"] = volume;
-        args["MaxSpace"] = VolumeCapacity(guidPath) / 100 * (ulong)maxPercent;
-        using var result = cls.InvokeMethod("Create", args, null);
-        var code = Convert.ToUInt32(result["ReturnValue"]);
-        if (code != 0) throw new InvalidOperationException($"Could not set up snapshot storage on {volume} (VSS error {code}).");
+        return false;
+    }
+
+    private static (int Exit, string Output) Run(string exe, string arguments)
+    {
+        var psi = new System.Diagnostics.ProcessStartInfo(Path.Combine(Environment.SystemDirectory, exe), arguments)
+        {
+            UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true, CreateNoWindow = true,
+        };
+        using var p = System.Diagnostics.Process.Start(psi)!;
+        var output = p.StandardOutput.ReadToEnd() + p.StandardError.ReadToEnd();
+        p.WaitForExit(30_000);
+        return (p.HasExited ? p.ExitCode : -1, output);
     }
 
     /// <summary>"\\?\Volume{guid}\" → "C:\" for every volume that has a drive letter.</summary>
@@ -86,13 +111,6 @@ public sealed class WmiSnapshotSource(ILogger<WmiSnapshotSource> log) : ISnapsho
         foreach (ManagementObject mo in searcher.Get())
             using (mo) map[(string)mo["DeviceID"]] = ((string)mo["DriveLetter"]).ToUpperInvariant() + "\\";
         return map;
-    }
-
-    private static ulong VolumeCapacity(string guidPath)
-    {
-        using var searcher = new ManagementObjectSearcher(Scope, new ObjectQuery($"SELECT Capacity FROM Win32_Volume WHERE DeviceID = '{guidPath.Replace(@"\", @"\\")}'"));
-        foreach (ManagementObject mo in searcher.Get()) using (mo) return Convert.ToUInt64(mo["Capacity"]);
-        return 0;
     }
 
     private static string CreateError(uint code) => code switch

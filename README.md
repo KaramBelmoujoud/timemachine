@@ -27,7 +27,14 @@ dotnet test                  # unit tests
 pwsh store-submit\build-store-package.ps1   # unsigned Store MSIX (needs the Windows SDK)
 ```
 
-Dev install of the service without the MSIX, from an elevated PowerShell:
+**Test install with the Explorer menu** (signed with a local test certificate, admin PowerShell, needs the Windows SDK):
+
+```powershell
+pwsh store-test\install-test.ps1            # build, sign, install; removes a dev-installed service first
+pwsh store-test\install-test.ps1 -Uninstall # remove it again
+```
+
+Dev install of the service only, without the MSIX (no Explorer menu), from an elevated PowerShell:
 
 ```powershell
 sc.exe create TimeMachine binPath= "$PWD\publish\TimeMachine.Service.exe" start= auto
