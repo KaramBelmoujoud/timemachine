@@ -59,13 +59,22 @@ public sealed class WmiSnapshotSource(ILogger<WmiSnapshotSource> log) : ISnapsho
     {
         if (!HasStorage(volume))
         {
-            using var sr = new ManagementClass(new ManagementScope(@"\\.\root\default"), new ManagementPath("SystemRestore"), null);
-            using var args = sr.GetMethodParameters("Enable");
-            args["Drive"] = volume;
-            using var result = sr.InvokeMethod("Enable", args, null);
-            var code = Convert.ToUInt32(result["ReturnValue"]);
-            if (code != 0) throw new InvalidOperationException($"Could not turn on System Protection for {volume} (error 0x{code:X}). It must be an internal NTFS drive, and System Protection may need to be on for C: first.");
-            log.LogInformation("System Protection turned on for {Volume}", volume);
+            // Best effort: some PCs refuse this (policy, or the call is made from inside a package). Taking a snapshot
+            // creates the storage area on client Windows anyway, so a refusal here is logged, not fatal.
+            try
+            {
+                using var sr = new ManagementClass(new ManagementScope(@"\\.\root\default"), new ManagementPath("SystemRestore"), null);
+                using var args = sr.GetMethodParameters("Enable");
+                args["Drive"] = volume;
+                using var result = sr.InvokeMethod("Enable", args, null);
+                var code = Convert.ToUInt32(result["ReturnValue"]);
+                if (code == 0) log.LogInformation("System Protection turned on for {Volume}", volume);
+                else log.LogWarning("SystemRestore.Enable({Volume}) returned 0x{Code:X}; continuing without it", volume, code);
+            }
+            catch (ManagementException e)
+            {
+                log.LogWarning(e, "SystemRestore.Enable({Volume}) failed; continuing without it", volume);
+            }
         }
         var drive = volume.TrimEnd('\\');
         var (exit, output) = Run("vssadmin.exe", $"resize shadowstorage /For={drive} /On={drive} /MaxSize={maxPercent}%");
