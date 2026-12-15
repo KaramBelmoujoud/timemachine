@@ -10,6 +10,7 @@ Windows already keeps shadow copies (that is what *Previous Versions* uses), but
 |---|---|---|
 | `TimeMachine.Service` | Windows service. Takes a snapshot of each protected drive every hour, prunes the ones it took (hourly for 24 h, daily for 30 days, then weekly; at most 48 per drive), and answers the app over a named pipe with snapshot **metadata only**. | LocalSystem |
 | `TimeMachine` (app) | WPF window with the Fluent theme. Lists a folder as it was at the selected snapshot, compared with now, with a preview pane and Restore / Restore to. | The signed-in user |
+| Explorer menu | **Browse history** on a folder, a file or the empty space inside a folder (Windows 11 top-level menu). Explorer starts `TimeMachine.exe -ShellVerb` as a short-lived COM server (declared in `store-submit/AppxManifest.xml`, code in `ShellVerbServer.cs`), which opens the browser with `--browse <folder> [--select <file>]`. Packaged (MSIX) build only. | The signed-in user |
 | `TimeMachine.Core` | Snapshot model, path mapping, folder diff, retention, restore naming, pipe protocol. No Windows APIs; unit tested. | |
 
 The app reads files out of the snapshot (`\\?\GLOBALROOT\Device\HarddiskVolumeShadowCopyN\...`) itself, so normal NTFS permissions apply: you can only see and restore what you could open anyway. The service never reads or returns file contents. Restores never overwrite: if the name is taken, the copy is called `report (restored 14 Dec 2026 09.00).docx`.
@@ -33,7 +34,7 @@ sc.exe create TimeMachine binPath= "$PWD\publish\TimeMachine.Service.exe" start=
 sc.exe start TimeMachine
 ```
 
-Then run `publish\TimeMachine.exe`, pick a folder and click **Turn on protection**.
+Then run `publish\TimeMachine.exe`, pick a folder and click **Turn on protection**. `TimeMachine.exe --browse C:\path --select file.txt` opens a folder with a file selected, as the Explorer menu does.
 
 ## Release
 

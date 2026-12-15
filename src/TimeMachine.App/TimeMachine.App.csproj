@@ -10,6 +10,10 @@
     <RootNamespace>TimeMachine.App</RootNamespace>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <NoWarn>$(NoWarn);WPF0001</NoWarn>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <!-- Main is in Program.cs: the same exe is also Explorer's menu server -->
+    <EnableDefaultApplicationDefinition>false</EnableDefaultApplicationDefinition>
+    <StartupObject>TimeMachine.App.Program</StartupObject>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
 
     <RuntimeIdentifier>win-x64</RuntimeIdentifier>

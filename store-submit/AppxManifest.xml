@@ -9,9 +9,12 @@
 <Package
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:desktop4="http://schemas.microsoft.com/appx/manifest/desktop/windows10/4"
+  xmlns:desktop5="http://schemas.microsoft.com/appx/manifest/desktop/windows10/5"
   xmlns:desktop6="http://schemas.microsoft.com/appx/manifest/desktop/windows10/6"
+  xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
-  IgnorableNamespaces="uap desktop6 rescap">
+  IgnorableNamespaces="uap desktop4 desktop5 desktop6 com rescap">
 
   <Identity Name="StyrO.TimeMachine" Publisher="CN=B9FF9EB5-D364-4704-B87C-B82CB3540B0E" Version="0.1.0.0" ProcessorArchitecture="x64" />
 
@@ -40,6 +43,29 @@
         <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" Square71x71Logo="Assets\Square71x71Logo.png" />
       </uap:VisualElements>
       <Extensions>
+        <!-- File Explorer right-click "Browse history" (Windows 11 top-level menu; the normal menu on Windows 10) on folders, files and
+             the empty space inside a folder. The CLSID must equal ShellVerbServer.Clsid in the App project. Explorer starts
+             TimeMachine.exe -ShellVerb as the COM server, which launches the browser window with --browse <folder> [--select <file>]. -->
+        <desktop4:Extension Category="windows.fileExplorerContextMenus">
+          <desktop4:FileExplorerContextMenus>
+            <desktop5:ItemType Type="Directory">
+              <desktop5:Verb Id="TimeMachineBrowse" Clsid="b7d4a8e2-3c19-4f6b-a5d0-2e8c9f1a7b64" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type="Directory\Background">
+              <desktop5:Verb Id="TimeMachineBrowse" Clsid="b7d4a8e2-3c19-4f6b-a5d0-2e8c9f1a7b64" />
+            </desktop5:ItemType>
+            <desktop5:ItemType Type="*">
+              <desktop5:Verb Id="TimeMachineBrowse" Clsid="b7d4a8e2-3c19-4f6b-a5d0-2e8c9f1a7b64" />
+            </desktop5:ItemType>
+          </desktop4:FileExplorerContextMenus>
+        </desktop4:Extension>
+        <com:Extension Category="windows.comServer">
+          <com:ComServer>
+            <com:ExeServer Executable="TimeMachine.exe" Arguments="-ShellVerb" DisplayName="Time Machine menu">
+              <com:Class Id="b7d4a8e2-3c19-4f6b-a5d0-2e8c9f1a7b64" DisplayName="Time Machine Explorer menu" />
+            </com:ExeServer>
+          </com:ComServer>
+        </com:Extension>
         <!-- The snapshot service. Installed and started with the package; removed when the app is uninstalled.
              Needs the packagedServices and localSystemServices restricted capabilities below. -->
         <desktop6:Extension Category="windows.service" Executable="TimeMachine.Service.exe" EntryPoint="Windows.FullTrustApplication">

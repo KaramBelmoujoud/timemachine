@@ -18,9 +18,19 @@ public partial class MainWindow : Window
     {
         InitializeComponent();
         DataContext = _vm;
-        var start = Environment.GetCommandLineArgs().Skip(1).FirstOrDefault(Directory.Exists);
-        if (start is not null) _vm.Navigate(start);
-        Loaded += async (_, _) => await _vm.LoadAsync();
+        // Opened from Explorer's "Browse history": start in that folder, with the right-clicked file selected.
+        var launch = Core.LaunchArgs.Parse(Environment.GetCommandLineArgs().Skip(1).ToList());
+        if (launch.Folder is not null && Directory.Exists(launch.Folder)) _vm.Navigate(launch.Folder);
+        Loaded += async (_, _) =>
+        {
+            await _vm.LoadAsync();
+            if (launch.Select is not null && _vm.Rows.FirstOrDefault(r => string.Equals(r.Name, launch.Select, StringComparison.OrdinalIgnoreCase)) is { } row)
+            {
+                Items.SelectedItem = row;
+                Items.ScrollIntoView(row);
+                Items.Focus();
+            }
+        };
         PreviewKeyDown += (_, e) =>
         {
             if (e.Key == Key.Left && Keyboard.Modifiers == ModifierKeys.Control) { _vm.Index--; e.Handled = true; }

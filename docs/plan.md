@@ -7,14 +7,14 @@ The full plan lives in the project's Claude doc "Time Machine for Windows: plan 
 - [x] Core: path mapping, folder diff, retention, restore naming, protocol (unit tested)
 - [x] Service: scheduled snapshots, pruning of owned snapshots, named pipe
 - [x] App: folder picker, timeline strip, change badges, preview (text, images), Restore and Restore to
+- [x] Explorer right-click "Browse history" on folders, files and folder backgrounds (packaged build)
 - [x] CI and tag release, unsigned MSIX build
-- [ ] First run on a real PC: protection on, snapshots appear, restore a deleted file
+- [ ] First run on a real PC: protection on, snapshots appear, restore a deleted file, Explorer menu shows and opens the right folder
 - [ ] Packaged smoke test (as AutoSorting's `smoke-test-packaged.ps1`)
 - [ ] Store name, identity, listing screenshots
 
 ## Later
 
-- Explorer right-click "Browse history of this folder" (AutoSorting's COM server pattern)
 - Tray icon with status and Snapshot now
 - Search a file name across all snapshots
 - Compare two versions side by side
