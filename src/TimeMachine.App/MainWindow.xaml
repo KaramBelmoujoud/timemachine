@@ -65,17 +65,12 @@
         <ColumnDefinition Width="2*" MinWidth="180" />
       </Grid.ColumnDefinitions>
       <ListView x:Name="Items" ItemsSource="{Binding Rows}" SelectionMode="Extended" SelectionChanged="Items_SelectionChanged" MouseDoubleClick="Items_DoubleClick">
-        <ListView.ItemContainerStyle>
-          <Style TargetType="ListViewItem" BasedOn="{StaticResource {x:Type ListViewItem}}">
-            <Setter Property="Opacity" Value="{Binding Opacity}" />
-          </Style>
-        </ListView.ItemContainerStyle>
         <ListView.View>
           <GridView>
             <GridViewColumn Header="Name" Width="360">
               <GridViewColumn.CellTemplate>
                 <DataTemplate>
-                  <StackPanel Orientation="Horizontal">
+                  <StackPanel Orientation="Horizontal" Opacity="{Binding Opacity}">
                     <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="{Binding Icon}" Margin="0,0,8,0" VerticalAlignment="Center" />
                     <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
                   </StackPanel>
@@ -94,8 +89,16 @@
                 </DataTemplate>
               </GridViewColumn.CellTemplate>
             </GridViewColumn>
-            <GridViewColumn Header="Size" Width="90" DisplayMemberBinding="{Binding Size}" />
-            <GridViewColumn Header="Modified" Width="150" DisplayMemberBinding="{Binding Modified}" />
+            <GridViewColumn Header="Size" Width="90">
+              <GridViewColumn.CellTemplate>
+                <DataTemplate><TextBlock Text="{Binding Size}" Opacity="{Binding Opacity}" /></DataTemplate>
+              </GridViewColumn.CellTemplate>
+            </GridViewColumn>
+            <GridViewColumn Header="Modified" Width="150">
+              <GridViewColumn.CellTemplate>
+                <DataTemplate><TextBlock Text="{Binding Modified}" Opacity="{Binding Opacity}" /></DataTemplate>
+              </GridViewColumn.CellTemplate>
+            </GridViewColumn>
           </GridView>
         </ListView.View>
       </ListView>
