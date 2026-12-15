@@ -1,0 +1,13 @@
+bin/
+obj/
+publish/
+*.user
+.vs/
+.idea/
+TestResults/
+*.log
+*.pfx
+*.pk8
+store-submit/staging/
+store-submit/layout/
+store-submit/out/

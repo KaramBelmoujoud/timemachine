@@ -1,0 +1,57 @@
+name: Release MSIX
+# Tag vX.Y.Z (or run manually with a version) -> test, build the unsigned Store MSIX, attach it to a GitHub release.
+# Upload the .msix in Partner Center yourself.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+    inputs:
+      version:
+        description: 'Version, e.g. 0.2.0 (becomes 0.2.0.0 in the package)'
+        required: true
+permissions:
+  contents: write
+jobs:
+  release:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '10.0.x'
+          dotnet-quality: 'ga'
+      - name: Work out version
+        id: v
+        shell: pwsh
+        run: |
+          $raw = if ('${{ github.event_name }}' -eq 'workflow_dispatch') { '${{ inputs.version }}' } else { '${{ github.ref_name }}' }
+          $ver = $raw.TrimStart('v')
+          if ($ver -notmatch '^\d+\.\d+\.\d+$') { throw "Version must look like 1.2.3, got '$raw'" }
+          "version=$ver" >> $env:GITHUB_OUTPUT
+          "package=$ver.0" >> $env:GITHUB_OUTPUT
+      - name: Test
+        run: dotnet test TimeMachine.sln -c Release
+      - name: Stamp version into manifest (runner copy only)
+        shell: pwsh
+        run: |
+          $p = 'store-submit/AppxManifest.xml'
+          $t = Get-Content $p -Raw
+          $t = $t -replace '(<Identity [^>]*Version=")[^"]+(")', "`${1}${{ steps.v.outputs.package }}`$2"
+          Set-Content $p $t -Encoding utf8
+          Select-String -Path $p -Pattern '<Identity '
+      - name: Build MSIX
+        shell: pwsh
+        run: |
+          $sdk = Get-ChildItem 'C:\Program Files (x86)\Windows Kits\10\bin\10.*\x64\makeappx.exe' | Sort-Object { [version]$_.Directory.Parent.Name } | Select-Object -Last 1
+          if (-not $sdk) { throw 'Windows SDK not found on runner' }
+          ./store-submit/build-store-package.ps1 -SdkBin $sdk.DirectoryName
+      - uses: actions/upload-artifact@v4
+        with:
+          name: msix
+          path: store-submit/out/*.msix
+      - name: GitHub release
+        if: github.event_name == 'push'
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" (Get-ChildItem store-submit/out/*.msix).FullName --title "Time Machine ${{ steps.v.outputs.version }}" --generate-notes

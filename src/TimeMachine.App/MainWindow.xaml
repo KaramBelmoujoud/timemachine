@@ -1,0 +1,145 @@
+<Window x:Class="TimeMachine.App.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Time Machine" Width="1100" Height="720" MinWidth="760" MinHeight="480"
+        WindowStartupLocation="CenterScreen">
+  <Window.Resources>
+    <BooleanToVisibilityConverter x:Key="BoolToVis" />
+  </Window.Resources>
+
+  <Grid Margin="16">
+    <Grid.RowDefinitions>
+      <RowDefinition Height="Auto" />  <!-- folder bar -->
+      <RowDefinition Height="Auto" />  <!-- banners -->
+      <RowDefinition Height="Auto" />  <!-- summary -->
+      <RowDefinition Height="*" />     <!-- list + preview -->
+      <RowDefinition Height="Auto" />  <!-- timeline -->
+      <RowDefinition Height="Auto" />  <!-- actions -->
+    </Grid.RowDefinitions>
+
+    <!-- Folder bar -->
+    <DockPanel Grid.Row="0" LastChildFill="True">
+      <Button DockPanel.Dock="Left" ToolTip="Up one folder" Click="Up_Click" Padding="10,6" Margin="0,0,8,0">
+        <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE74A;" />
+      </Button>
+      <Button DockPanel.Dock="Right" Content="Snapshot now" Click="SnapshotNow_Click" Margin="8,0,0,0" />
+      <Button DockPanel.Dock="Right" Content="Choose folder…" Click="Choose_Click" Margin="8,0,0,0" />
+      <TextBox x:Name="FolderBox" Text="{Binding Folder, Mode=OneWay}" KeyDown="FolderBox_KeyDown" VerticalContentAlignment="Center" />
+    </DockPanel>
+
+    <!-- Banners -->
+    <StackPanel Grid.Row="1" Margin="0,12,0,0">
+      <Border Visibility="{Binding DriveNotProtected, Converter={StaticResource BoolToVis}}" Padding="12" CornerRadius="6"
+              Background="#1A0078D4" BorderBrush="#550078D4" BorderThickness="1" Margin="0,0,0,8">
+        <DockPanel>
+          <Button DockPanel.Dock="Right" Content="Turn on protection" Click="Protect_Click" />
+          <TextBlock VerticalAlignment="Center" TextWrapping="Wrap">
+            <Run FontWeight="SemiBold" Text="{Binding Drive, Mode=OneWay, StringFormat='{}{0} is not protected.'}" />
+            <Run Text="Time Machine will take a snapshot every hour and use up to 10% of the drive." />
+          </TextBlock>
+        </DockPanel>
+      </Border>
+      <Border Visibility="{Binding HasMessage, Converter={StaticResource BoolToVis}}" Padding="12" CornerRadius="6"
+              Background="#1AD13438" BorderBrush="#55D13438" BorderThickness="1">
+        <TextBlock Text="{Binding Message}" TextWrapping="Wrap" />
+      </Border>
+    </StackPanel>
+
+    <!-- Summary -->
+    <DockPanel Grid.Row="2" Margin="0,4,0,8">
+      <CheckBox DockPanel.Dock="Right" Content="Only deleted and changed" IsChecked="{Binding OnlyChanges}" />
+      <TextBlock VerticalAlignment="Center" FontSize="14">
+        <Run FontWeight="SemiBold" Text="{Binding CurrentLabel, Mode=OneWay}" />
+        <Run Text="  ·  " Foreground="Gray" />
+        <Run Text="{Binding Summary, Mode=OneWay}" Foreground="Gray" />
+      </TextBlock>
+    </DockPanel>
+
+    <!-- List + preview -->
+    <Grid Grid.Row="3">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="3*" />
+        <ColumnDefinition Width="6" />
+        <ColumnDefinition Width="2*" MinWidth="180" />
+      </Grid.ColumnDefinitions>
+      <ListView x:Name="Items" ItemsSource="{Binding Rows}" SelectionMode="Extended" SelectionChanged="Items_SelectionChanged" MouseDoubleClick="Items_DoubleClick">
+        <ListView.ItemContainerStyle>
+          <Style TargetType="ListViewItem" BasedOn="{StaticResource {x:Type ListViewItem}}">
+            <Setter Property="Opacity" Value="{Binding Opacity}" />
+          </Style>
+        </ListView.ItemContainerStyle>
+        <ListView.View>
+          <GridView>
+            <GridViewColumn Header="Name" Width="360">
+              <GridViewColumn.CellTemplate>
+                <DataTemplate>
+                  <StackPanel Orientation="Horizontal">
+                    <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="{Binding Icon}" Margin="0,0,8,0" VerticalAlignment="Center" />
+                    <TextBlock Text="{Binding Name}" VerticalAlignment="Center" />
+                  </StackPanel>
+                </DataTemplate>
+              </GridViewColumn.CellTemplate>
+            </GridViewColumn>
+            <GridViewColumn Header="Status" Width="120">
+              <GridViewColumn.CellTemplate>
+                <DataTemplate>
+                  <TextBlock x:Name="B" Text="{Binding Badge}" FontWeight="SemiBold" />
+                  <DataTemplate.Triggers>
+                    <DataTrigger Binding="{Binding Entry.Change}" Value="DeletedSince"><Setter TargetName="B" Property="Foreground" Value="{StaticResource DeletedBrush}" /></DataTrigger>
+                    <DataTrigger Binding="{Binding Entry.Change}" Value="Changed"><Setter TargetName="B" Property="Foreground" Value="{StaticResource ChangedBrush}" /></DataTrigger>
+                    <DataTrigger Binding="{Binding Entry.Change}" Value="AddedSince"><Setter TargetName="B" Property="Foreground" Value="{StaticResource AddedBrush}" /></DataTrigger>
+                  </DataTemplate.Triggers>
+                </DataTemplate>
+              </GridViewColumn.CellTemplate>
+            </GridViewColumn>
+            <GridViewColumn Header="Size" Width="90" DisplayMemberBinding="{Binding Size}" />
+            <GridViewColumn Header="Modified" Width="150" DisplayMemberBinding="{Binding Modified}" />
+          </GridView>
+        </ListView.View>
+      </ListView>
+      <GridSplitter Grid.Column="1" HorizontalAlignment="Stretch" Background="Transparent" />
+      <Border Grid.Column="2" CornerRadius="6" BorderThickness="1" BorderBrush="#33808080" Padding="8">
+        <Grid>
+          <TextBlock x:Name="PreviewHint" Text="Select a file to preview it as it was." Foreground="Gray" TextWrapping="Wrap" HorizontalAlignment="Center" VerticalAlignment="Center" />
+          <Image x:Name="PreviewImage" Stretch="Uniform" Visibility="Collapsed" />
+          <TextBox x:Name="PreviewText" IsReadOnly="True" FontFamily="Cascadia Mono, Consolas" TextWrapping="NoWrap"
+                   HorizontalScrollBarVisibility="Auto" VerticalScrollBarVisibility="Auto" Visibility="Collapsed" BorderThickness="0" />
+        </Grid>
+      </Border>
+    </Grid>
+
+    <!-- Timeline: the newest snapshot on the right, like scrubbing back in time -->
+    <Grid Grid.Row="4" Margin="0,12,0,0">
+      <Grid.ColumnDefinitions>
+        <ColumnDefinition Width="Auto" />
+        <ColumnDefinition Width="*" />
+        <ColumnDefinition Width="Auto" />
+      </Grid.ColumnDefinitions>
+      <Button Grid.Column="0" ToolTip="Older" Click="Older_Click" Padding="10,6" VerticalAlignment="Center">
+        <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE76B;" />
+      </Button>
+      <ListBox Grid.Column="1" x:Name="Timeline" ItemsSource="{Binding Points}" SelectedIndex="{Binding Index}" Margin="8,0"
+               ScrollViewer.HorizontalScrollBarVisibility="Auto" ScrollViewer.VerticalScrollBarVisibility="Disabled" BorderThickness="0" Height="64">
+        <ListBox.ItemsPanel>
+          <ItemsPanelTemplate><StackPanel Orientation="Horizontal" /></ItemsPanelTemplate>
+        </ListBox.ItemsPanel>
+        <ListBox.ItemTemplate>
+          <DataTemplate>
+            <StackPanel ToolTip="{Binding Tooltip}" Width="14">
+              <Rectangle Width="4" Height="28" RadiusX="2" RadiusY="2" Fill="{StaticResource TickBrush}" HorizontalAlignment="Center" />
+            </StackPanel>
+          </DataTemplate>
+        </ListBox.ItemTemplate>
+      </ListBox>
+      <Button Grid.Column="2" ToolTip="Newer" Click="Newer_Click" Padding="10,6" VerticalAlignment="Center">
+        <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE76C;" />
+      </Button>
+    </Grid>
+
+    <!-- Actions -->
+    <StackPanel Grid.Row="5" Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,12,0,0">
+      <Button Content="Restore to…" Click="RestoreTo_Click" Margin="0,0,8,0" />
+      <Button Content="Restore" Click="Restore_Click" Style="{StaticResource AccentButtonStyle}" />
+    </StackPanel>
+  </Grid>
+</Window>

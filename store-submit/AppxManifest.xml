@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Microsoft Store manifest for Time Machine (working title).
+  TODO before the first upload: reserve the app name in Partner Center and copy Identity Name, Publisher and
+  PublisherDisplayName from its "Product identity" page. The values below are placeholders, except the StyrO publisher
+  id, which is AutoSorting's and is the same for every app of that Partner Center account.
+  The package is uploaded UNSIGNED: the Store signs it. Version must end in .0; raise it for every submission.
+-->
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:desktop6="http://schemas.microsoft.com/appx/manifest/desktop/windows10/6"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+  IgnorableNamespaces="uap desktop6 rescap">
+
+  <Identity Name="StyrO.TimeMachine" Publisher="CN=B9FF9EB5-D364-4704-B87C-B82CB3540B0E" Version="0.1.0.0" ProcessorArchitecture="x64" />
+
+  <Properties>
+    <DisplayName>Time Machine</DisplayName>
+    <PublisherDisplayName>StyrO</PublisherDisplayName>
+    <Logo>Assets\StoreLogo.png</Logo>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.17763.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Resources>
+    <Resource Language="en-US" />
+  </Resources>
+
+  <Applications>
+    <Application Id="TimeMachine" Executable="TimeMachine.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        DisplayName="Time Machine"
+        Description="Browse earlier versions of your folders on a timeline and restore files."
+        BackgroundColor="transparent"
+        Square150x150Logo="Assets\Square150x150Logo.png"
+        Square44x44Logo="Assets\Square44x44Logo.png">
+        <uap:DefaultTile Wide310x150Logo="Assets\Wide310x150Logo.png" Square71x71Logo="Assets\Square71x71Logo.png" />
+      </uap:VisualElements>
+      <Extensions>
+        <!-- The snapshot service. Installed and started with the package; removed when the app is uninstalled.
+             Needs the packagedServices and localSystemServices restricted capabilities below. -->
+        <desktop6:Extension Category="windows.service" Executable="TimeMachine.Service.exe" EntryPoint="Windows.FullTrustApplication">
+          <desktop6:Service Name="TimeMachine" StartupType="auto" StartAccount="localSystem" />
+        </desktop6:Extension>
+      </Extensions>
+    </Application>
+  </Applications>
+
+  <Capabilities>
+    <!-- Certification notes: "Time Machine takes Volume Shadow Copy snapshots of drives the user turns protection on for, on a schedule,
+         so they can browse and restore earlier versions of their files. Creating and pruning shadow copies needs LocalSystem,
+         which is why the package installs a small service. The service never reads file contents or sends anything off the PC." -->
+    <rescap:Capability Name="runFullTrust" />
+    <rescap:Capability Name="packagedServices" />
+    <rescap:Capability Name="localSystemServices" />
+  </Capabilities>
+</Package>
