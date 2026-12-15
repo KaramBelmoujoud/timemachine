@@ -23,6 +23,8 @@
         <TextBlock FontFamily="Segoe Fluent Icons, Segoe MDL2 Assets" Text="&#xE74A;" />
       </Button>
       <Button DockPanel.Dock="Right" Content="Snapshot now" Click="SnapshotNow_Click" Margin="8,0,0,0" />
+      <Button DockPanel.Dock="Right" Content="{Binding ProtectionLabel}" IsEnabled="{Binding CanProtect}" Click="Protect_Click" Margin="8,0,0,0"
+              ToolTip="Take a snapshot of this drive every hour, using up to 10% of its space" />
       <Button DockPanel.Dock="Right" Content="Choose folder…" Click="Choose_Click" Margin="8,0,0,0" />
       <TextBox x:Name="FolderBox" Text="{Binding Folder, Mode=OneWay}" KeyDown="FolderBox_KeyDown" VerticalContentAlignment="Center" />
     </DockPanel>

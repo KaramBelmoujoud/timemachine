@@ -58,6 +58,7 @@ public sealed class BrowserViewModel : Observable
     private bool _onlyChanges;
     private bool _driveProtected = true;
     private List<ItemRow> _allRows = [];
+    private ServiceStatus? _status;
 
     public ObservableCollection<TimelinePoint> Points { get; } = [];
     public ObservableCollection<ItemRow> Rows { get; } = [];
@@ -94,7 +95,8 @@ public sealed class BrowserViewModel : Observable
         if (!r.Ok) { Message = r.Error; _all = []; }
         else { Message = null; _all = r.Snapshots?.ToList() ?? []; }
         var s = await ServiceClient.SendAsync(new Request(Command.Status));
-        DriveProtected = !s.Ok || s.Status!.ProtectedVolumes.Contains(Drive, StringComparer.OrdinalIgnoreCase);
+        _status = s.Ok ? s.Status : null;
+        UpdateProtection();
         RebuildPoints();
     }
 
@@ -102,7 +104,19 @@ public sealed class BrowserViewModel : Observable
     {
         Folder = folder.TrimEnd('\\').Length == 2 ? folder.TrimEnd('\\') + "\\" : folder.TrimEnd('\\');
         Raise(nameof(Drive));
+        UpdateProtection();
         RebuildPoints();
+    }
+
+    /// <summary>Text of the toolbar button: what protection is for the current folder's drive.</summary>
+    public string ProtectionLabel => _status is null ? "Service not running" : DriveProtected ? $"{Drive} protected" : $"Protect {Drive}";
+    public bool CanProtect => _status is not null && !DriveProtected;
+
+    private void UpdateProtection()
+    {
+        // Unknown (service unreachable) shows no blue bar: the red message explains instead.
+        DriveProtected = _status is null || _status.ProtectedVolumes.Contains(Drive, StringComparer.OrdinalIgnoreCase);
+        Raise(nameof(ProtectionLabel)); Raise(nameof(CanProtect));
     }
 
     public void Up()
