@@ -59,4 +59,21 @@ public class RetentionTests
         var c = S(Now.AddHours(-1), vol: @"C:\"); var d = S(Now.AddHours(-1), vol: @"D:\");
         Assert.Empty(Retention.ToDelete([c, d], Now, policy));
     }
+
+    [Fact]
+    public void Default_policy_reaches_back_about_two_months_with_hourly_saves()
+    {
+        // A snapshot every hour for 120 days, pruned as the service does each hour.
+        var start = Now.AddDays(-120);
+        var kept = new List<Snapshot>();
+        for (var t = start; t <= Now; t = t.AddHours(1))
+        {
+            kept.Add(S(t));
+            var drop = Retention.ToDelete(kept, t, RetentionPolicy.Default).ToHashSet();
+            kept.RemoveAll(drop.Contains);
+        }
+        Assert.True(kept.Count <= 48);
+        var oldest = Now - kept.Min(s => s.CreatedUtc);
+        Assert.True(oldest > TimeSpan.FromDays(60), $"only reaches back {oldest.TotalDays:0} days");
+    }
 }

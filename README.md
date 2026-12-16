@@ -8,7 +8,7 @@ Windows already keeps shadow copies (that is what *Previous Versions* uses), but
 
 | Part | What it does | Rights |
 |---|---|---|
-| `TimeMachine.Service` | Windows service. Takes a snapshot of each protected drive every hour, prunes the ones it took (hourly for 24 h, daily for 30 days, then weekly; at most 48 per drive), and answers the app over a named pipe with snapshot **metadata only**. | LocalSystem |
+| `TimeMachine.Service` | Windows service. Takes a snapshot of each protected drive every hour, prunes the ones it took (hourly for 24 h, daily for 14 days, then weekly; at most 48 per drive, about 2 months back), and answers the app over a named pipe with snapshot **metadata only**. | LocalSystem |
 | `TimeMachine` (app) | WPF window with the Fluent theme. Lists a folder as it was at the selected snapshot, compared with now, with a preview pane and Restore / Restore to. | The signed-in user |
 | Explorer menu | **Browse history** on a folder, a file or the empty space inside a folder (Windows 11 top-level menu). Explorer starts `TimeMachine.exe -ShellVerb` as a short-lived COM server (declared in `store-submit/AppxManifest.xml`, code in `ShellVerbServer.cs`), which opens the browser with `--browse <folder> [--select <file>]`. Packaged (MSIX) build only. | The signed-in user |
 | `TimeMachine.Core` | Snapshot model, path mapping, folder diff, retention, restore naming, pipe protocol. No Windows APIs; unit tested. | |

@@ -3,8 +3,8 @@ namespace TimeMachine.Core;
 /// <summary>How many snapshots to keep, Time Machine style: everything recent, then thinner further back.</summary>
 public sealed record RetentionPolicy(TimeSpan KeepAllFor, TimeSpan KeepDailyFor, int MaxSnapshotsPerVolume)
 {
-    /// <summary>Hourly for 24 hours, one a day for 30 days, one a week after that. Windows allows at most 64 shadow copies per volume; we stay under it so System Restore keeps room.</summary>
-    public static RetentionPolicy Default { get; } = new(TimeSpan.FromHours(24), TimeSpan.FromDays(30), 48);
+    /// <summary>Hourly for 24 hours, one a day for 14 days, one a week after that (about 2 months in all with the cap). Windows allows at most 64 shadow copies per volume; we stay under it so System Restore keeps room.</summary>
+    public static RetentionPolicy Default { get; } = new(TimeSpan.FromHours(24), TimeSpan.FromDays(14), 48);
 }
 
 public static class Retention
