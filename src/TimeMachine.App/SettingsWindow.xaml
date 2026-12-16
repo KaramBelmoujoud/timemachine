@@ -1,0 +1,43 @@
+<Window x:Class="TimeMachine.App.SettingsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Settings" Width="560" SizeToContent="Height" ResizeMode="NoResize" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+  <StackPanel Margin="24">
+    <TextBlock Text="Settings" FontSize="18" FontWeight="SemiBold" Margin="0,0,0,16" />
+
+    <TextBlock Text="Where history is kept" FontWeight="SemiBold" />
+    <TextBlock Text="Another drive is best: then history survives if this one fails. Changing it starts a new history there; the old one stays where it is."
+               TextWrapping="Wrap" FontSize="12" Opacity="0.65" Margin="0,2,0,6" />
+    <DockPanel Margin="0,0,0,16">
+      <Button DockPanel.Dock="Right" Content="Change…" Click="Browse_Click" Margin="8,0,0,0" />
+      <TextBox x:Name="HistoryBox" IsReadOnly="True" VerticalContentAlignment="Center" />
+    </DockPanel>
+
+    <TextBlock Text="Most space history may use" FontWeight="SemiBold" />
+    <TextBlock Text="When it's full, the oldest saves are deleted first. Leave empty for 10% of the history drive."
+               TextWrapping="Wrap" FontSize="12" Opacity="0.65" Margin="0,2,0,6" />
+    <StackPanel Orientation="Horizontal" Margin="0,0,0,16">
+      <TextBox x:Name="LimitBox" Width="100" VerticalContentAlignment="Center" />
+      <TextBlock Text="GB" VerticalAlignment="Center" Margin="8,0,0,0" />
+    </StackPanel>
+
+    <TextBlock Text="How often to save" FontWeight="SemiBold" Margin="0,0,0,6" />
+    <ComboBox x:Name="IntervalBox" Width="200" HorizontalAlignment="Left" Margin="0,0,0,16">
+      <ComboBoxItem Content="Every 15 minutes" Tag="15" />
+      <ComboBoxItem Content="Every 30 minutes" Tag="30" />
+      <ComboBoxItem Content="Every hour" Tag="60" />
+      <ComboBoxItem Content="Every 4 hours" Tag="240" />
+      <ComboBoxItem Content="Once a day" Tag="1440" />
+    </ComboBox>
+
+    <TextBlock Text="Never save these" FontWeight="SemiBold" />
+    <TextBlock Text="File or folder names, separated by commas. * matches anything, e.g. *.tmp." TextWrapping="Wrap" FontSize="12" Opacity="0.65" Margin="0,2,0,6" />
+    <TextBox x:Name="SkipBox" TextWrapping="Wrap" Height="56" VerticalScrollBarVisibility="Auto" />
+
+    <TextBlock x:Name="Problem" Foreground="#D13438" TextWrapping="Wrap" Margin="0,12,0,0" Visibility="Collapsed" />
+    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,0,0">
+      <Button Content="Cancel" IsCancel="True" Margin="0,0,8,0" />
+      <Button Content="Save" Style="{StaticResource AccentButtonStyle}" IsDefault="True" Click="Save_Click" />
+    </StackPanel>
+  </StackPanel>
+</Window>

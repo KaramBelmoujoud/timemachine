@@ -14,20 +14,18 @@ $repo = Split-Path $here -Parent
 $makeappx = Join-Path $SdkBin 'makeappx.exe'; $makepri = Join-Path $SdkBin 'makepri.exe'
 foreach ($t in $makeappx, $makepri) { if (-not (Test-Path $t)) { throw "Not found: $t (install the Windows SDK, or pass -SdkBin)" } }
 
-# 1) Release build of both exes into a staging folder.
+# 1) Release build of the exe into a staging folder.
 $staging = Join-Path $here 'staging'
 if (Test-Path $staging) { Remove-Item $staging -Recurse -Force }
 dotnet publish (Join-Path $repo 'src\TimeMachine.App') -c Release -o $staging | Out-Null
 if ($LASTEXITCODE) { throw 'publish (app) failed' }
-dotnet publish (Join-Path $repo 'src\TimeMachine.Service') -c Release -o $staging | Out-Null
-if ($LASTEXITCODE) { throw 'publish (service) failed' }
 Remove-Item (Join-Path $staging '*.pdb') -ErrorAction SilentlyContinue
 
-# 2) Package layout: the two exes, the manifest and the logos.
+# 2) Package layout: the exe, the manifest and the logos.
 $layout = Join-Path $here 'layout'; $out = if ($OutDir) { $OutDir } else { Join-Path $here 'out' }
 Remove-Item $layout, $out -Recurse -Force -ErrorAction SilentlyContinue
 New-Item -ItemType Directory $layout, $out | Out-Null
-Copy-Item (Join-Path $staging 'TimeMachine.exe'), (Join-Path $staging 'TimeMachine.Service.exe') $layout
+Copy-Item (Join-Path $staging 'TimeMachine.exe') $layout
 Copy-Item (Join-Path $here 'AppxManifest.xml') $layout
 $manifestPath = Join-Path $layout 'AppxManifest.xml'
 (Get-Content $manifestPath -Raw) -replace 'Publisher="CN=[^"]*"', ('Publisher="' + $Publisher + '"') | Set-Content $manifestPath -Encoding utf8
@@ -59,7 +57,7 @@ $problems = @()
 if ($u.Package.Identity.Publisher -ne $Publisher) { $problems += 'Publisher' }
 if ($u.Package.Properties.PublisherDisplayName -ne 'StyrO') { $problems += 'PublisherDisplayName' }
 if ($u.Package.Identity.Version -notmatch '^\d+\.\d+\.\d+\.0$') { $problems += 'Version must end in .0' }
-foreach ($f in 'TimeMachine.exe', 'TimeMachine.Service.exe', 'resources.pri') { if (-not (Test-Path (Join-Path $check $f))) { $problems += "missing $f" } }
+foreach ($f in 'TimeMachine.exe', 'resources.pri') { if (-not (Test-Path (Join-Path $check $f))) { $problems += "missing $f" } }
 Remove-Item $check -Recurse -Force
 if ($problems) { throw ('Package check failed: ' + ($problems -join ', ')) }
 $sig = (Get-AuthenticodeSignature $msix).Status

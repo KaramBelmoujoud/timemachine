@@ -1,17 +1,23 @@
 namespace TimeMachine.Core;
 
-/// <summary>One shadow copy of one volume.</summary>
-/// <param name="Id">The VSS shadow id, e.g. "{9c1b...}".</param>
-/// <param name="Volume">The volume's root as the user sees it, e.g. "C:\".</param>
-/// <param name="DeviceObject">Where its files are readable, e.g. "\\?\GLOBALROOT\Device\HarddiskVolumeShadowCopy12".</param>
-/// <param name="CreatedUtc">When the snapshot was taken.</param>
-/// <param name="Owned">True when Time Machine took it (and may prune it). System Restore and other tools' snapshots are never deleted.</param>
-public sealed record Snapshot(string Id, string Volume, string DeviceObject, DateTime CreatedUtc, bool Owned);
+/// <summary>One saved point in time: the state of every protected folder then.</summary>
+/// <param name="Id">The manifest's name, e.g. "20261216T013000Z" (UTC, sortable).</param>
+public sealed record Snapshot(string Id, DateTime CreatedUtc)
+{
+    public const string IdFormat = "yyyyMMdd'T'HHmmss'Z'";
+
+    public static Snapshot? FromId(string id)
+        => DateTime.TryParseExact(id, IdFormat, System.Globalization.CultureInfo.InvariantCulture,
+               System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal, out var t)
+           ? new Snapshot(id, DateTime.SpecifyKind(t, DateTimeKind.Utc)) : null;
+
+    public static string IdFor(DateTime utc) => utc.ToUniversalTime().ToString(IdFormat, System.Globalization.CultureInfo.InvariantCulture);
+}
 
 /// <summary>A file or folder inside one folder listing.</summary>
 public sealed record FolderEntry(string Name, bool IsDirectory, long Size, DateTime LastWriteUtc);
 
-/// <summary>How an item in a snapshot compares with the same item now.</summary>
+/// <summary>How an item in a save compares with the same item now.</summary>
 public enum ChangeKind
 {
     /// <summary>Same size and time as now.</summary>
@@ -20,7 +26,7 @@ public enum ChangeKind
     Changed,
     /// <summary>Existed then, gone now: the one people come to restore.</summary>
     DeletedSince,
-    /// <summary>Exists now but not in the snapshot (shown faded, cannot be restored from this point).</summary>
+    /// <summary>Exists now but not in the save (shown faded, cannot be restored from this point).</summary>
     AddedSince,
 }
 

@@ -4,10 +4,11 @@ namespace TimeMachine.App;
 
 public partial class FreeUpWindow : Window
 {
-    public FreeUpWindow(string drive, string usage)
+    public FreeUpWindow(string historyPath)
     {
         InitializeComponent();
-        Title1.Text = string.IsNullOrEmpty(usage) ? $"Free up space on drive {drive}" : $"History on drive {drive} uses {usage}";
+        Body.Text = $"History keeps old and deleted versions of your files in {historyPath}. Deleting older saves gives back the space of "
+                  + "versions no remaining save needs. Your current files are never touched.";
     }
 
     /// <summary>True: delete everything. False: keep today's saves.</summary>

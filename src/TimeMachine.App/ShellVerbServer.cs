@@ -85,7 +85,7 @@ internal sealed partial class BrowseHistoryCommand : IExplorerCommand
     {
         ShellVerbServer.Touch();
         var (path, _) = Selected(items);
-        state = path is not null && SnapshotPaths.VolumeOf(path) is not null ? Enabled : Hidden;
+        state = path is not null && PathRules.VolumeOf(path) is not null ? Enabled : Hidden;
     }
 
     public void Invoke(IShellItemArray? items, IntPtr bindCtx)

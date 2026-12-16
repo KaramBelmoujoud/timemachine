@@ -1,6 +1,6 @@
 # Installs Time Machine on THIS PC as a signed test package, so it behaves like the Store build:
-# the service is installed by the package and File Explorer shows "Browse history" on right-click.
-# Run from an ADMIN PowerShell:   pwsh store-test\install-test.ps1
+# it starts with Windows and File Explorer shows "Browse history" on right-click.
+# Run from an ADMIN PowerShell (only to trust the test certificate):   pwsh store-test\install-test.ps1
 #
 # It creates a self-signed certificate "CN=TimeMachine Test" (once), trusts it on this PC only
 # (LocalMachine\TrustedPeople), signs the package with it and installs it. Nothing is uploaded anywhere.
@@ -12,10 +12,10 @@ $repo = Split-Path $here -Parent
 $subject = 'CN=TimeMachine Test'
 
 if (-not ([Security.Principal.WindowsPrincipal][Security.Principal.WindowsIdentity]::GetCurrent()).IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)) {
-    throw 'Run this from PowerShell opened with "Run as administrator" (the package installs a service).'
+    throw 'Run this from PowerShell opened with "Run as administrator" (it trusts the test certificate on this PC).'
 }
 
-# Any earlier install: the test package, and the dev service from "sc.exe create" (same service name, so it must go).
+# Any earlier install: the test package, and leftovers of the old shadow-copy version (its service and skip list).
 Get-AppxPackage -Name 'StyrO.TimeMachine' -AllUsers -ErrorAction SilentlyContinue | Remove-AppxPackage -AllUsers -ErrorAction SilentlyContinue
 if (Get-Service TimeMachine -ErrorAction SilentlyContinue) {
     sc.exe stop TimeMachine | Out-Null
@@ -23,6 +23,7 @@ if (Get-Service TimeMachine -ErrorAction SilentlyContinue) {
     sc.exe delete TimeMachine | Out-Null
     Start-Sleep -Seconds 1
 }
+Remove-ItemProperty -Path 'HKLM:\SYSTEM\CurrentControlSet\Control\BackupRestore\FilesNotToSnapshot' -Name 'TimeMachine' -ErrorAction SilentlyContinue
 if ($Uninstall) {
     Get-ChildItem Cert:\LocalMachine\TrustedPeople, Cert:\CurrentUser\My | Where-Object Subject -eq $subject | Remove-Item
     'Removed the test package, the dev service and the test certificate.'
@@ -57,6 +58,5 @@ Remove-Item $cer
 & (Join-Path $SdkBin 'signtool.exe') sign /fd SHA256 /sha1 $cert.Thumbprint $msix.FullName
 if ($LASTEXITCODE) { throw 'signtool failed' }
 Add-AppxPackage -Path $msix.FullName
-Get-Service TimeMachine | Format-Table Name, Status, StartType -AutoSize
 'Installed. Start "Time Machine" from the Start menu, or right-click a folder in File Explorer and choose "Browse history".'
 'If the menu entry is missing, restart Explorer:  Stop-Process -Name explorer'

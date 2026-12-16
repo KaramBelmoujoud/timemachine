@@ -11,10 +11,10 @@
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
   xmlns:desktop4="http://schemas.microsoft.com/appx/manifest/desktop/windows10/4"
   xmlns:desktop5="http://schemas.microsoft.com/appx/manifest/desktop/windows10/5"
-  xmlns:desktop6="http://schemas.microsoft.com/appx/manifest/desktop/windows10/6"
+  xmlns:uap5="http://schemas.microsoft.com/appx/manifest/uap/windows10/5"
   xmlns:com="http://schemas.microsoft.com/appx/manifest/com/windows10"
   xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
-  IgnorableNamespaces="uap desktop4 desktop5 desktop6 com rescap">
+  IgnorableNamespaces="uap uap5 desktop4 desktop5 com rescap">
 
   <Identity Name="StyrO.TimeMachine" Publisher="CN=B9FF9EB5-D364-4704-B87C-B82CB3540B0E" Version="0.1.0.0" ProcessorArchitecture="x64" />
 
@@ -66,21 +66,18 @@
             </com:ExeServer>
           </com:ComServer>
         </com:Extension>
-        <!-- The snapshot service. Installed and started with the package; removed when the app is uninstalled.
-             Needs the packagedServices and localSystemServices restricted capabilities below. -->
-        <desktop6:Extension Category="windows.service" Executable="TimeMachine.Service.exe" EntryPoint="Windows.FullTrustApplication">
-          <desktop6:Service Name="TimeMachine" StartupType="auto" StartAccount="localSystem" />
-        </desktop6:Extension>
+        <!-- The background saver: TimeMachine.exe started at sign-in (recognised by its activation kind, see Startup.cs).
+             Off until the user protects a folder; TaskId must equal Startup.TaskId. -->
+        <uap5:Extension Category="windows.startupTask" Executable="TimeMachine.exe" EntryPoint="Windows.FullTrustApplication">
+          <uap5:StartupTask TaskId="TimeMachineAgent" Enabled="false" DisplayName="Time Machine" />
+        </uap5:Extension>
       </Extensions>
     </Application>
   </Applications>
 
   <Capabilities>
-    <!-- Certification notes: "Time Machine takes Volume Shadow Copy snapshots of drives the user turns protection on for, on a schedule,
-         so they can browse and restore earlier versions of their files. Creating and pruning shadow copies needs LocalSystem,
-         which is why the package installs a small service. The service never reads file contents or sends anything off the PC." -->
+    <!-- Justification for the submission form: "Time Machine copies the folders the user chooses into a history folder they choose and restores
+         files from it, which needs full-trust file access. Nothing leaves the PC." -->
     <rescap:Capability Name="runFullTrust" />
-    <rescap:Capability Name="packagedServices" />
-    <rescap:Capability Name="localSystemServices" />
   </Capabilities>
 </Package>

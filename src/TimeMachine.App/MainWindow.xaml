@@ -46,18 +46,15 @@
                  ToolTip="Type a folder path and press Enter" />
       </DockPanel>
 
-      <!-- History status: one sentence, one action -->
+      <!-- Status: what is protected, where history goes, one row of actions -->
       <Border Grid.Row="1" Margin="0,12,0,0" Padding="14,10" CornerRadius="8" BorderThickness="1" BorderBrush="#33808080" Background="#0A808080">
         <DockPanel>
-          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
-            <Button Content="Turn on history" Style="{StaticResource AccentButtonStyle}" Click="TurnOn_Click"
-                    Visibility="{Binding HistoryOff, Converter={StaticResource BoolToVis}}" />
-            <Button Content="Skipped folders…" Click="Exclusions_Click" Margin="0,0,8,0" ToolTip="Folders history leaves out, such as games"
-                    Visibility="{Binding HistoryOn, Converter={StaticResource BoolToVis}}" />
+          <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+            <Button Content="Settings…" Click="Settings_Click" Margin="0,0,8,0" ToolTip="Where history is kept, how much space it may use, how often to save" />
             <Button Content="Free up space…" Click="FreeUp_Click" Margin="0,0,8,0" ToolTip="Delete older saves to get their space back"
-                    Visibility="{Binding HistoryOn, Converter={StaticResource BoolToVis}}" />
-            <Button Content="Save now" Click="SaveNow_Click" ToolTip="Save this drive as it is right now, in addition to the hourly saves"
-                    Visibility="{Binding HistoryOn, Converter={StaticResource BoolToVis}}" />
+                    Visibility="{Binding HasFolders, Converter={StaticResource BoolToVis}}" />
+            <Button Content="Save now" Click="SaveNow_Click" IsEnabled="{Binding NotSaving}" ToolTip="Save the protected folders right now, in addition to the regular saves"
+                    Visibility="{Binding HasFolders, Converter={StaticResource BoolToVis}}" />
           </StackPanel>
           <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
             <Ellipse Width="10" Height="10" Margin="0,0,10,0" VerticalAlignment="Center">
@@ -65,13 +62,16 @@
                 <Style TargetType="Ellipse">
                   <Setter Property="Fill" Value="#A0A0A0" />
                   <Style.Triggers>
-                    <DataTrigger Binding="{Binding HistoryOn}" Value="True"><Setter Property="Fill" Value="#16A34A" /></DataTrigger>
-                    <DataTrigger Binding="{Binding ServiceDown}" Value="True"><Setter Property="Fill" Value="#D13438" /></DataTrigger>
+                    <DataTrigger Binding="{Binding HasFolders}" Value="True"><Setter Property="Fill" Value="#16A34A" /></DataTrigger>
                   </Style.Triggers>
                 </Style>
               </Ellipse.Style>
             </Ellipse>
-            <TextBlock Text="{Binding StatusText}" VerticalAlignment="Center" TextWrapping="Wrap" />
+            <StackPanel>
+              <TextBlock Text="{Binding StatusText}" TextWrapping="Wrap" />
+              <TextBlock Text="{Binding StatusDetail}" TextWrapping="Wrap" FontSize="12" Opacity="0.65"
+                         Visibility="{Binding HasFolders, Converter={StaticResource BoolToVis}}" />
+            </StackPanel>
           </StackPanel>
         </DockPanel>
       </Border>
@@ -102,13 +102,40 @@
       <!-- Content and history -->
       <Grid Grid.Row="3" Margin="0,16,0,0">
         <Grid.ColumnDefinitions>
+          <ColumnDefinition Width="220" />
+          <ColumnDefinition Width="16" />
           <ColumnDefinition Width="*" />
           <ColumnDefinition Width="16" />
-          <ColumnDefinition Width="260" />
+          <ColumnDefinition Width="240" />
         </Grid.ColumnDefinitions>
 
+        <!-- Protected folders -->
+        <Border Grid.Column="0" CornerRadius="8" BorderThickness="1" BorderBrush="#33808080" Padding="0,12,0,8">
+          <DockPanel>
+            <StackPanel DockPanel.Dock="Top" Margin="14,0,14,8">
+              <TextBlock Text="Protected folders" FontSize="16" FontWeight="SemiBold" />
+              <TextBlock Text="History is kept for these." Style="{StaticResource Muted}" FontSize="12" />
+            </StackPanel>
+            <StackPanel DockPanel.Dock="Bottom" Orientation="Horizontal" Margin="10,8,10,0">
+              <Button Content="Add folder…" Click="AddFolder_Click" Margin="0,0,8,0" />
+              <Button Content="Remove" Click="RemoveFolder_Click" ToolTip="Stop protecting the selected folder" />
+            </StackPanel>
+            <ListBox x:Name="FolderList" ItemsSource="{Binding Folders}" SelectedItem="{Binding ProtectedRoot, Mode=OneWay}"
+                     SelectionChanged="FolderList_SelectionChanged" BorderThickness="0" ScrollViewer.HorizontalScrollBarVisibility="Disabled">
+              <ListBox.ItemTemplate>
+                <DataTemplate>
+                  <StackPanel Orientation="Horizontal" ToolTip="{Binding Tooltip}">
+                    <TextBlock Style="{StaticResource Icon}" Text="&#xE8B7;" Margin="0,0,8,0" />
+                    <TextBlock Text="{Binding Name}" TextTrimming="CharacterEllipsis" />
+                  </StackPanel>
+                </DataTemplate>
+              </ListBox.ItemTemplate>
+            </ListBox>
+          </DockPanel>
+        </Border>
+
         <!-- The folder as it was -->
-        <Grid Grid.Column="0">
+        <Grid Grid.Column="2">
           <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="Auto" />
@@ -170,17 +197,19 @@
             </ListView.ItemTemplate>
           </ListView>
 
-          <!-- Nothing saved yet for this drive -->
+          <!-- This folder is not protected -->
           <StackPanel Grid.Row="2" VerticalAlignment="Center" HorizontalAlignment="Center" MaxWidth="440"
-                      Visibility="{Binding NoHistory, Converter={StaticResource BoolToVis}}">
+                      Visibility="{Binding NotProtected, Converter={StaticResource BoolToVis}}">
             <TextBlock Style="{StaticResource Icon}" Text="&#xE81C;" FontSize="48" HorizontalAlignment="Center" Opacity="0.6" />
-            <TextBlock Text="No history for this drive yet" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,12,0,6" />
-            <TextBlock Text="{Binding NoHistoryText}" Style="{StaticResource Muted}" TextAlignment="Center" />
+            <TextBlock Text="This folder isn't protected" FontSize="18" FontWeight="SemiBold" HorizontalAlignment="Center" Margin="0,12,0,6" />
+            <TextBlock Text="Time Machine only keeps history for the folders on the left. Protect this one to start keeping its history from now on."
+                       Style="{StaticResource Muted}" TextAlignment="Center" />
+            <Button Content="Protect this folder" Style="{StaticResource AccentButtonStyle}" Click="ProtectCurrent_Click" HorizontalAlignment="Center" Margin="0,16,0,0" />
           </StackPanel>
         </Grid>
 
         <!-- History: pick a moment -->
-        <Border Grid.Column="2" CornerRadius="8" BorderThickness="1" BorderBrush="#33808080" Padding="0,12,0,4">
+        <Border Grid.Column="4" CornerRadius="8" BorderThickness="1" BorderBrush="#33808080" Padding="0,12,0,4">
           <DockPanel>
             <StackPanel DockPanel.Dock="Top" Margin="14,0,14,8">
               <TextBlock Text="History" FontSize="16" FontWeight="SemiBold" />
@@ -213,18 +242,20 @@
 
     <!-- First run -->
     <Grid x:Name="Welcome" Background="#99000000" Visibility="{Binding ShowWelcome, Converter={StaticResource BoolToVis}}">
-      <Border MaxWidth="520" Padding="28" CornerRadius="12" VerticalAlignment="Center" HorizontalAlignment="Center"
+      <Border MaxWidth="540" Padding="28" CornerRadius="12" VerticalAlignment="Center" HorizontalAlignment="Center"
               Background="{DynamicResource {x:Static SystemColors.WindowBrushKey}}">
         <StackPanel>
           <TextBlock Style="{StaticResource Icon}" Text="&#xE81C;" FontSize="40" Foreground="#0078D4" />
           <TextBlock Text="Get back files you deleted or changed" FontSize="22" FontWeight="SemiBold" Margin="0,12,0,8" TextWrapping="Wrap" />
           <TextBlock TextWrapping="Wrap" Style="{StaticResource Muted}">
-            Time Machine saves your drive every hour. Later you can open any folder, go back to an earlier time, and restore a file with one click.
-            It uses up to 10% of the drive and never sends anything off your PC.
+            Pick the folders you care about. Time Machine keeps a copy of every change, every hour, so you can go back to any earlier
+            time and restore a file with one click. Only changed files are copied, and nothing leaves your PC.
           </TextBlock>
+          <StackPanel x:Name="Suggestions" Margin="0,16,0,0" />
+          <TextBlock x:Name="WelcomeWhere" Margin="0,12,0,0" FontSize="12" Opacity="0.65" TextWrapping="Wrap" />
           <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,20,0,0">
-            <Button Content="Not now" Click="WelcomeLater_Click" Margin="0,0,8,0" />
-            <Button Content="Turn on history for drive C:" Style="{StaticResource AccentButtonStyle}" Click="WelcomeTurnOn_Click" />
+            <Button Content="Choose another folder…" Click="AddFolder_Click" Margin="0,0,8,0" />
+            <Button Content="Protect selected folders" Style="{StaticResource AccentButtonStyle}" Click="WelcomeProtect_Click" />
           </StackPanel>
         </StackPanel>
       </Border>

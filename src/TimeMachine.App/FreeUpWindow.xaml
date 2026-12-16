@@ -3,16 +3,13 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Free up space" Width="480" SizeToContent="Height" ResizeMode="NoResize" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
   <StackPanel Margin="24">
-    <TextBlock x:Name="Title1" FontSize="18" FontWeight="SemiBold" TextWrapping="Wrap" />
-    <TextBlock Margin="0,8,0,16" TextWrapping="Wrap" Opacity="0.75">
-      Files you deleted stay in history until the saves holding them are gone. Deleting older saves gives that space back now.
-      Windows restore points are not touched.
-    </TextBlock>
+    <TextBlock Text="Free up space" FontSize="18" FontWeight="SemiBold" />
+    <TextBlock x:Name="Body" Margin="0,8,0,16" TextWrapping="Wrap" Opacity="0.75" />
     <RadioButton x:Name="KeepToday" IsChecked="True" Margin="0,0,0,8">
       <TextBlock TextWrapping="Wrap"><Run FontWeight="SemiBold" Text="Delete older saves, keep today's" /><LineBreak /><Run Text="You can still undo today's mistakes." /></TextBlock>
     </RadioButton>
     <RadioButton x:Name="DeleteAll">
-      <TextBlock TextWrapping="Wrap"><Run FontWeight="SemiBold" Text="Delete all saves" /><LineBreak /><Run Text="Frees the most space. History starts again with the next hourly save." /></TextBlock>
+      <TextBlock TextWrapping="Wrap"><Run FontWeight="SemiBold" Text="Delete all history" /><LineBreak /><Run Text="Frees the most space. History starts again with the next save." /></TextBlock>
     </RadioButton>
     <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" Margin="0,24,0,0">
       <Button Content="Cancel" IsCancel="True" Margin="0,0,8,0" />
