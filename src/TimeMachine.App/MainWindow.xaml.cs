@@ -99,6 +99,19 @@ public partial class MainWindow : Window
     private async void SaveNow_Click(object sender, RoutedEventArgs e) => await _vm.SaveNowAsync();
     private async void TurnOn_Click(object sender, RoutedEventArgs e) => await _vm.TurnOnAsync();
 
+    private async void FreeUp_Click(object sender, RoutedEventArgs e)
+    {
+        var dlg = new FreeUpWindow(_vm.Drive.TrimEnd('\\'), _vm.Usage) { Owner = this };
+        if (dlg.ShowDialog() == true) await _vm.FreeUpAsync(dlg.All);
+    }
+
+    private async void Exclusions_Click(object sender, RoutedEventArgs e)
+    {
+        if (_vm.Status is not { } st) return;
+        var dlg = new ExclusionsWindow(st) { Owner = this };
+        if (dlg.ShowDialog() == true) await _vm.SetExclusionsAsync(dlg.Result, dlg.ResultUseDefaults);
+    }
+
     private void WelcomeLater_Click(object sender, RoutedEventArgs e) => Welcome.Visibility = Visibility.Collapsed;
 
     private async void WelcomeTurnOn_Click(object sender, RoutedEventArgs e)

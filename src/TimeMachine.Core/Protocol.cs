@@ -23,16 +23,31 @@ public static class Protocol
     }
 }
 
-public enum Command { Status, ListSnapshots, SnapshotNow, Protect, Unprotect }
+public enum Command { Status, ListSnapshots, SnapshotNow, Protect, Unprotect, FreeUp, SetExclusions }
 
-/// <param name="Volume">For SnapshotNow, Protect and Unprotect: e.g. "C:\".</param>
-public sealed record Request(Command Command, string? Volume = null);
+/// <param name="Volume">For SnapshotNow, Protect, Unprotect and FreeUp: e.g. "C:\".</param>
+/// <param name="KeepAfterUtc">For FreeUp: keep saves taken after this; null deletes all of Time Machine's saves on the volume.</param>
+/// <param name="Folders">For SetExclusions: the user's own folders to skip.</param>
+/// <param name="UseDefaultExclusions">For SetExclusions: also skip game libraries and installed apps.</param>
+public sealed record Request(Command Command, string? Volume = null, DateTime? KeepAfterUtc = null,
+    IReadOnlyList<string>? Folders = null, bool? UseDefaultExclusions = null);
 
 public sealed record Response(bool Ok, string? Error = null, IReadOnlyList<Snapshot>? Snapshots = null, ServiceStatus? Status = null);
 
 /// <param name="ProtectedVolumes">Volumes the service snapshots on schedule.</param>
 /// <param name="NextSnapshotUtc">When the next scheduled snapshot is due.</param>
-public sealed record ServiceStatus(IReadOnlyList<string> ProtectedVolumes, TimeSpan Interval, DateTime? LastSnapshotUtc, DateTime? NextSnapshotUtc, string? LastError);
+public sealed record ServiceStatus(IReadOnlyList<string> ProtectedVolumes, TimeSpan Interval, DateTime? LastSnapshotUtc, DateTime? NextSnapshotUtc, string? LastError)
+{
+    /// <summary>How much space history uses per protected volume.</summary>
+    public IReadOnlyList<VolumeStorage> Storage { get; init; } = [];
+    public IReadOnlyList<string> ExcludedFolders { get; init; } = [];
+    public bool UseDefaultExclusions { get; init; } = true;
+    public IReadOnlyList<string> DefaultExclusions { get; init; } = [];
+}
+
+/// <param name="UsedBytes">Space the saves take now.</param>
+/// <param name="MaxBytes">The most they may take.</param>
+public sealed record VolumeStorage(string Volume, long UsedBytes, long MaxBytes);
 
 [JsonSourceGenerationOptions(UseStringEnumConverter = true, DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull)]
 [JsonSerializable(typeof(Request))]

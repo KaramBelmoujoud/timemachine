@@ -83,6 +83,24 @@ public sealed class WmiSnapshotSource(ILogger<WmiSnapshotSource> log) : ISnapsho
         if (!HasStorage(volume)) log.LogInformation("No shadow storage on {Volume} yet; it is created with the first snapshot", volume);
     }
 
+    public IReadOnlyList<VolumeStorage> Storage()
+    {
+        var letters = VolumeLetters();
+        var list = new List<VolumeStorage>();
+        using var searcher = new ManagementObjectSearcher(Scope, new ObjectQuery("SELECT Volume, UsedSpace, MaxSpace FROM Win32_ShadowStorage"));
+        foreach (ManagementObject mo in searcher.Get())
+        {
+            using (mo)
+            {
+                var reference = (mo["Volume"] as string ?? "").Replace(@"\\", @"\");
+                var match = letters.FirstOrDefault(kv => reference.Contains(kv.Key, StringComparison.OrdinalIgnoreCase));
+                if (match.Value is null) continue;
+                list.Add(new VolumeStorage(match.Value, (long)Convert.ToUInt64(mo["UsedSpace"]), (long)Convert.ToUInt64(mo["MaxSpace"])));
+            }
+        }
+        return list;
+    }
+
     private static bool HasStorage(string volume)
     {
         var guidPath = VolumeLetters().FirstOrDefault(kv => string.Equals(kv.Value, volume, StringComparison.OrdinalIgnoreCase)).Key

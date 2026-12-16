@@ -52,6 +52,10 @@
           <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
             <Button Content="Turn on history" Style="{StaticResource AccentButtonStyle}" Click="TurnOn_Click"
                     Visibility="{Binding HistoryOff, Converter={StaticResource BoolToVis}}" />
+            <Button Content="Skipped folders…" Click="Exclusions_Click" Margin="0,0,8,0" ToolTip="Folders history leaves out, such as games"
+                    Visibility="{Binding HistoryOn, Converter={StaticResource BoolToVis}}" />
+            <Button Content="Free up space…" Click="FreeUp_Click" Margin="0,0,8,0" ToolTip="Delete older saves to get their space back"
+                    Visibility="{Binding HistoryOn, Converter={StaticResource BoolToVis}}" />
             <Button Content="Save now" Click="SaveNow_Click" ToolTip="Save this drive as it is right now, in addition to the hourly saves"
                     Visibility="{Binding HistoryOn, Converter={StaticResource BoolToVis}}" />
           </StackPanel>

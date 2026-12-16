@@ -55,6 +55,8 @@ public sealed class PipeServer(SnapshotScheduler scheduler, ILogger<PipeServer> 
         Command.SnapshotNow => scheduler.SnapshotNow(r.Volume),
         Command.Protect => scheduler.Protect(r.Volume, on: true),
         Command.Unprotect => scheduler.Protect(r.Volume, on: false),
+        Command.FreeUp => scheduler.FreeUp(r.Volume, r.KeepAfterUtc),
+        Command.SetExclusions => scheduler.SetExclusions(r.Folders, r.UseDefaultExclusions),
         _ => new Response(false, "Unknown request."),
     };
 

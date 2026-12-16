@@ -100,9 +100,15 @@ public sealed class BrowserViewModel : Observable
             if (!HistoryOn) return $"History is off for drive {Drive.TrimEnd('\\')}. Nothing on it is being saved.";
             var last = _all.Where(s => string.Equals(s.Volume, Drive, StringComparison.OrdinalIgnoreCase)).Select(s => (DateTime?)s.CreatedUtc).Max();
             var lastText = last is { } l ? "last saved " + TimelineText.When(l.ToLocalTime(), DateTime.Now) : "nothing saved yet";
-            return $"History is on for drive {Drive.TrimEnd('\\')}: saved every hour, {lastText}.";
+            var usage = Usage is { Length: > 0 } u ? $", using {u}" : "";
+            return $"History is on for drive {Drive.TrimEnd('\\')}: saved every hour, {lastText}{usage}.";
         }
     }
+
+    /// <summary>"3.2 GB of up to 47 GB" for the current drive, or "" when unknown.</summary>
+    public string Usage => _status?.Storage.FirstOrDefault(x => string.Equals(x.Volume, Drive, StringComparison.OrdinalIgnoreCase)) is { } st
+        ? $"{TimelineText.Size(st.UsedBytes)} of up to {TimelineText.Size(st.MaxBytes)}" : "";
+    public ServiceStatus? Status => _status;
 
     /// <summary>Shown once, when the service is running but no drive has history yet.</summary>
     public bool ShowWelcome => _status is { ProtectedVolumes.Count: 0 };
@@ -176,6 +182,29 @@ public sealed class BrowserViewModel : Observable
         Notice = $"History is on for drive {(drive ?? Drive).TrimEnd('\\')}. The first save is done; the next ones happen every hour.";
     }
 
+    public async Task FreeUpAsync(bool all)
+    {
+        var keepAfter = all ? (DateTime?)null : DateTime.Today.ToUniversalTime();
+        var before = _status?.Storage.FirstOrDefault(x => string.Equals(x.Volume, Drive, StringComparison.OrdinalIgnoreCase))?.UsedBytes;
+        var r = await ServiceClient.SendAsync(new Request(Command.FreeUp, Drive, KeepAfterUtc: keepAfter));
+        await LoadAsync();
+        if (!r.Ok) { Error = r.Error; return; }
+        var after = _status?.Storage.FirstOrDefault(x => string.Equals(x.Volume, Drive, StringComparison.OrdinalIgnoreCase))?.UsedBytes;
+        Error = null;
+        Notice = before is { } b && after is { } a && b > a
+            ? $"Freed {TimelineText.Size(b - a)}. History now uses {TimelineText.Size(a)}."
+            : all ? "Deleted all of Time Machine's saves on this drive." : "Deleted the saves from before today.";
+    }
+
+    public async Task SetExclusionsAsync(IReadOnlyList<string> folders, bool useDefaults)
+    {
+        var r = await ServiceClient.SendAsync(new Request(Command.SetExclusions, Folders: folders, UseDefaultExclusions: useDefaults));
+        await LoadAsync();
+        if (!r.Ok) { Error = r.Error; return; }
+        Error = null;
+        Notice = "Saved. New saves will leave those folders out.";
+    }
+
     public void Restore(ItemRow row, string? toFolder)
     {
         var src = SnapshotPathOf(row);
@@ -218,7 +247,7 @@ public sealed class BrowserViewModel : Observable
         foreach (var s in _all.Where(s => string.Equals(s.Volume, Drive, StringComparison.OrdinalIgnoreCase)).OrderByDescending(s => s.CreatedUtc))
             History.Add(new HistoryPoint(s, now));
         Raise(nameof(Drive), nameof(FolderName), nameof(HasHistory), nameof(NoHistory), nameof(NoHistoryText),
-              nameof(ServiceDown), nameof(HistoryOn), nameof(HistoryOff), nameof(StatusText), nameof(ShowWelcome));
+              nameof(ServiceDown), nameof(HistoryOn), nameof(HistoryOff), nameof(StatusText), nameof(ShowWelcome), nameof(Usage), nameof(Status));
         if (_status is null && _serviceError is not null) Error = _serviceError;
         // Stay on the same moment when moving between folders; otherwise start at the newest.
         _selected = null;

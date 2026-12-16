@@ -15,4 +15,7 @@ public interface ISnapshotSource
 
     /// <summary>Makes sure the volume has shadow storage, capped at <paramref name="maxPercent"/> of the volume.</summary>
     void EnsureStorage(string volume, int maxPercent);
+
+    /// <summary>Space used by saves, per volume that has a storage area.</summary>
+    IReadOnlyList<VolumeStorage> Storage();
 }

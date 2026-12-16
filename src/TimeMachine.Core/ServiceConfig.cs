@@ -9,6 +9,12 @@ public sealed record ServiceConfig
     public int IntervalMinutes { get; init; } = 60;
     /// <summary>Shadow ids Time Machine created. Only these are ever pruned.</summary>
     public List<string> OwnedSnapshotIds { get; init; } = [];
+    /// <summary>The user's own folders to leave out of saves.</summary>
+    public List<string> ExcludedFolders { get; init; } = [];
+    /// <summary>Also leave out game libraries and installed apps (<see cref="Exclusions.Defaults"/>).</summary>
+    public bool UseDefaultExclusions { get; init; } = true;
+
+    public IReadOnlyList<string> AllExclusions => [.. (UseDefaultExclusions ? Exclusions.Defaults(ProtectedVolumes) : []), .. ExcludedFolders];
 
     public TimeSpan Interval => TimeSpan.FromMinutes(Math.Clamp(IntervalMinutes, 15, 24 * 60));
 
